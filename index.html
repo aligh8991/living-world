@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#171914" />
+    <meta name="description" content="A fantasy medieval god simulator with an autonomous living world." />
+    <title>Living World</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./src/styles/main.css" />
+  </head>
+  <body>
+    <main id="app" class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Living World home">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span class="brand-copy">
+            <strong>LIVING WORLD</strong>
+            <small>GOD SIMULATOR</small>
+          </span>
+        </a>
+
+        <div class="world-status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="world-status-text">WORLD INITIALIZING</span>
+        </div>
+
+        <button id="pause-button" class="icon-button" type="button" aria-label="Pause simulation" title="Pause simulation">
+          <span id="pause-icon" aria-hidden="true">Ⅱ</span>
+        </button>
+      </header>
+
+      <section class="game-layout" aria-label="Game workspace">
+        <aside class="tool-rail" aria-label="World tools">
+          <button class="tool-button is-active" type="button" aria-label="World overview" title="World overview">⌖</button>
+          <button class="tool-button" type="button" aria-label="Build tools (coming later)" title="Build tools — planned">⌂</button>
+          <button class="tool-button" type="button" aria-label="Kingdoms (coming later)" title="Kingdoms — planned">♜</button>
+          <button class="tool-button" type="button" aria-label="Military (coming later)" title="Military — planned">⚔</button>
+          <button class="tool-button" type="button" aria-label="Divine powers (coming later)" title="Divine powers — planned">✧</button>
+        </aside>
+
+        <section class="world-panel" aria-label="World map">
+          <div class="world-heading">
+            <div>
+              <p class="eyebrow">THE FIRST AGE</p>
+              <h1>Untamed Lands</h1>
+            </div>
+            <div class="world-coordinates" id="camera-readout">X: 0 · Y: 0 · ZOOM: 100%</div>
+          </div>
+
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="world-canvas" aria-label="Isometric world preview">
+              Your browser does not support HTML Canvas.
+            </canvas>
+            <div class="canvas-hint" id="canvas-hint">DRAG TO PAN · PINCH OR SCROLL TO ZOOM</div>
+            <div class="canvas-overlay">
+              <span class="overlay-chip"><span class="tiny-dot"></span> PROCEDURAL WORLD PREVIEW</span>
+            </div>
+          </div>
+
+          <footer class="world-footer">
+            <span>DAY <strong id="day-counter">001</strong></span>
+            <span>POPULATION <strong>—</strong></span>
+            <span>SETTLEMENTS <strong>—</strong></span>
+            <span class="footer-note">FOUNDATION BUILD 0.1.0</span>
+          </footer>
+        </section>
+
+        <aside class="inspector-panel">
+          <div class="panel-heading">
+            <p class="eyebrow">WORLD OBSERVATION</p>
+            <h2>Overview</h2>
+          </div>
+          <div class="inspector-section">
+            <span class="section-label">WORLD STATUS</span>
+            <p class="muted-copy">Your world is being prepared. The first playable terrain and civilization systems will arrive in later development steps.</p>
+          </div>
+          <div class="inspector-section">
+            <span class="section-label">SIMULATION SPEED</span>
+            <div class="speed-controls" role="group" aria-label="Simulation speed">
+              <button class="speed-button is-active" data-speed="0" type="button">Ⅱ</button>
+              <button class="speed-button" data-speed="1" type="button">1×</button>
+              <button class="speed-button" data-speed="2" type="button">2×</button>
+              <button class="speed-button" data-speed="4" type="button">4×</button>
+            </div>
+            <p class="muted-copy small" id="speed-description">Simulation paused</p>
+          </div>
+          <div class="inspector-section">
+            <span class="section-label">DEVELOPMENT</span>
+            <ul class="feature-list">
+              <li class="feature-done">Application shell</li>
+              <li class="feature-done">Canvas foundation</li>
+              <li class="feature-done">Camera pan and zoom</li>
+              <li>Procedural terrain</li>
+              <li>Living civilizations</li>
+            </ul>
+          </div>
+          <div class="inspector-bottom">
+            <span class="version-label">LIVING WORLD · v0.1.0</span>
+          </div>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
