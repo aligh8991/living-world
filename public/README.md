@@ -1,0 +1,1 @@
+Static files in this directory are copied unchanged into the Vite production build.\nUse this directory for the web app manifest, service worker and public icons.\n
