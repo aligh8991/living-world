@@ -9,9 +9,10 @@ export function createCamera() {
   let canvas = null;
   let onChange = () => {};
   let activePointer = null;
-  let lastPointer = { x: 0, y: 0 };
-  let pinchStartDistance = null;
+  let pinchStartDistance = 0;
   let pinchStartZoom = zoom;
+
+  const pointers = new Map();
 
   function notify() {
     onChange({ x, y, zoom });
@@ -21,22 +22,27 @@ export function createCamera() {
     return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
   }
 
-  function pointerDistance(a, b) {
+  function distance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  const pointers = new Map();
-
   function handlePointerDown(event) {
-    canvas.setPointerCapture?.(event.pointerId);
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is optional in older mobile browsers.
+    }
+
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
     if (pointers.size === 1) {
       activePointer = event.pointerId;
-      lastPointer = { x: event.clientX, y: event.clientY };
     } else if (pointers.size === 2) {
-      const [first, second] = [...pointers.values()];
-      pinchStartDistance = pointerDistance(first, second);
+      const [a, b] = [...pointers.values()];
+      pinchStartDistance = distance(a, b);
       pinchStartZoom = zoom;
       activePointer = null;
     }
@@ -44,54 +50,69 @@ export function createCamera() {
 
   function handlePointerMove(event) {
     if (!pointers.has(event.pointerId)) return;
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    event.preventDefault();
 
-    if (pointers.size === 2) {
-      const [first, second] = [...pointers.values()];
-      const currentDistance = pointerDistance(first, second);
+    const previous = pointers.get(event.pointerId);
+    const current = { x: event.clientX, y: event.clientY };
+    pointers.set(event.pointerId, current);
+
+    if (pointers.size >= 2) {
+      const [a, b] = [...pointers.values()];
       if (pinchStartDistance > 0) {
-        zoom = clampZoom(pinchStartZoom * (currentDistance / pinchStartDistance));
+        zoom = clampZoom(pinchStartZoom * (distance(a, b) / pinchStartDistance));
         notify();
       }
       return;
     }
 
     if (event.pointerId === activePointer) {
-      const deltaX = event.clientX - lastPointer.x;
-      const deltaY = event.clientY - lastPointer.y;
-      x += deltaX / zoom;
-      y += deltaY / zoom;
-      lastPointer = { x: event.clientX, y: event.clientY };
+      x += (current.x - previous.x) / zoom;
+      y += (current.y - previous.y) / zoom;
       notify();
     }
   }
 
   function handlePointerUp(event) {
+    if (!pointers.has(event.pointerId)) return;
     pointers.delete(event.pointerId);
+
     if (pointers.size === 1) {
       const [remainingId, point] = [...pointers.entries()][0];
       activePointer = remainingId;
-      lastPointer = { ...point };
+      // The remaining finger becomes the new drag origin; no jump.
+      pointers.set(remainingId, { x: point.x, y: point.y });
+      pinchStartDistance = 0;
+      pinchStartZoom = zoom;
     } else {
       activePointer = null;
-      pinchStartDistance = null;
+      pinchStartDistance = 0;
+    }
+
+    try {
+      if (canvas?.hasPointerCapture?.(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore capture-release errors after browser cancellation.
     }
   }
 
   function handleWheel(event) {
     event.preventDefault();
-    const factor = Math.exp(-event.deltaY * ZOOM_FACTOR);
-    zoom = clampZoom(zoom * factor);
+    zoom = clampZoom(zoom * Math.exp(-event.deltaY * ZOOM_FACTOR));
     notify();
   }
 
   function attach(targetCanvas, changeCallback = () => {}) {
+    detach();
     canvas = targetCanvas;
     onChange = changeCallback;
-    canvas.addEventListener("pointerdown", handlePointerDown);
-    canvas.addEventListener("pointermove", handlePointerMove);
+    canvas.style.touchAction = "none";
+    canvas.addEventListener("pointerdown", handlePointerDown, { passive: false });
+    canvas.addEventListener("pointermove", handlePointerMove, { passive: false });
     canvas.addEventListener("pointerup", handlePointerUp);
     canvas.addEventListener("pointercancel", handlePointerUp);
+    canvas.addEventListener("lostpointercapture", handlePointerUp);
     canvas.addEventListener("wheel", handleWheel, { passive: false });
     notify();
   }
@@ -102,9 +123,12 @@ export function createCamera() {
     canvas.removeEventListener("pointermove", handlePointerMove);
     canvas.removeEventListener("pointerup", handlePointerUp);
     canvas.removeEventListener("pointercancel", handlePointerUp);
+    canvas.removeEventListener("lostpointercapture", handlePointerUp);
     canvas.removeEventListener("wheel", handleWheel);
-    canvas = null;
     pointers.clear();
+    activePointer = null;
+    pinchStartDistance = 0;
+    canvas = null;
   }
 
   return {
